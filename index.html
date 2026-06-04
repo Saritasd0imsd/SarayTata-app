@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HypothesisLab · Statistical Testing Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  /* ─────────────────────────────────────────────
+     DESIGN SYSTEM
+  ───────────────────────────────────────────── */
+  :root {
+    --bg:        #0b0e17;
+    --surface:   #111520;
+    --card:      #161c2d;
+    --border:    #232b42;
+    --accent:    #4f8ef7;
+    --accent2:   #a78bfa;
+    --green:     #34d399;
+    --red:       #f87171;
+    --yellow:    #fbbf24;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --mono:      'DM Mono', monospace;
+    --sans:      'DM Sans', sans-serif;
+    --display:   'Syne', sans-serif;
+    --radius:    10px;
+    --shadow:    0 4px 32px rgba(0,0,0,.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated background grid ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background-image:
+      linear-gradient(rgba(79,142,247,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* ─────────────────────────────────────────────
+     HEADER
+  ───────────────────────────────────────────── */
+  header {
+    padding: 2.5rem 2rem 1.5rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(79,142,247,.07) 0%, transparent 100%);
+  }
+  header .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(79,142,247,.12);
+    border: 1px solid rgba(79,142,247,.3);
+    border-radius: 99px;
+    padding: .25rem .85rem;
+    margin-bottom: 1rem;
+  }
+  header h1 {
+    font-family: var(--display);
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #e2e8f0 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: .6rem;
+    color: var(--muted);
+    font-size: .95rem;
+    font-weight: 300;
+  }
+
+  /* ─────────────────────────────────────────────
+     LAYOUT
+  ───────────────────────────────────────────── */
+  .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+  /* ─────────────────────────────────────────────
+     TAB SWITCHER (C8 / C9)
+  ───────────────────────────────────────────── */
+  .mode-tabs {
+    display: flex;
+    gap: .5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .35rem;
+    width: fit-content;
+    margin: 0 auto 2rem;
+  }
+  .mode-tabs button {
+    font-family: var(--display);
+    font-size: .9rem;
+    font-weight: 600;
+    padding: .55rem 1.6rem;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .mode-tabs button.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(79,142,247,.4);
+  }
+
+  /* ─────────────────────────────────────────────
+     SECTION PANELS
+  ───────────────────────────────────────────── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ─────────────────────────────────────────────
+     CARD
+  ───────────────────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: var(--display);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .card-title span.dot {
+    width: 7px; height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* ─────────────────────────────────────────────
+     GRID LAYOUT FOR C8
+  ───────────────────────────────────────────── */
+  .c8-grid {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .c8-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ─────────────────────────────────────────────
+     FORM CONTROLS
+  ───────────────────────────────────────────── */
+  .field { margin-bottom: 1.1rem; }
+  .field label {
+    display: block;
+    font-size: .78rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: .4rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .dual-input {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .5rem;
+    align-items: center;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(79,142,247,.6);
+    cursor: pointer;
+  }
+  input[type="number"],
+  input[type="text"],
+  select {
+    font-family: var(--mono);
+    font-size: .85rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: .45rem .65rem;
+    width: 100%;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input[type="number"]:focus,
+  input[type="text"]:focus,
+  select:focus { border-color: var(--accent); }
+  input[type="number"].num-box { width: 80px; text-align: center; }
+
+  select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .6rem center;
+    padding-right: 2rem;
+  }
+
+  /* sub-tabs for proportion/mean */
+  .sub-tabs {
+    display: flex;
+    gap: .4rem;
+    margin-bottom: 1rem;
+  }
+  .sub-tabs button {
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    padding: .3rem .9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .sub-tabs button.active {
+    background: rgba(167,139,250,.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  /* ─────────────────────────────────────────────
+     CANVAS / OUTPUT
+  ───────────────────────────────────────────── */
+  canvas#normalCurve {
+    width: 100%;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: block;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: .75rem;
+    margin-top: 1rem;
+  }
+  .result-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .75rem;
+    text-align: center;
+  }
+  .result-chip .label {
+    font-family: var(--mono);
+    font-size: .65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: .3rem;
+  }
+  .result-chip .value {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .decision-box {
+    margin-top: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    border: 1px solid;
+    font-family: var(--sans);
+    font-size: .9rem;
+    line-height: 1.55;
+  }
+  .decision-box.reject {
+    background: rgba(248,113,113,.08);
+    border-color: rgba(248,113,113,.35);
+    color: var(--red);
+  }
+  .decision-box.fail {
+    background: rgba(52,211,153,.08);
+    border-color: rgba(52,211,153,.35);
+    color: var(--green);
+  }
+  .decision-box .decision-title {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: .35rem;
+  }
+  .decision-box .conclusion {
+    color: var(--text);
+    font-size: .84rem;
+    margin-top: .4rem;
+    opacity: .9;
+  }
+
+  /* ─────────────────────────────────────────────
+     C9 LAYOUT
+  ───────────────────────────────────────────── */
+  .c9-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .c9-grid { grid-template-columns: 1fr; } }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    margin-bottom: 1rem;
+  }
+  .upload-zone:hover {
+    border-color: var(--accent);
+    background: rgba(79,142,247,.04);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-zone .icon { font-size: 2rem; margin-bottom: .5rem; }
+  .upload-zone .hint { font-size: .8rem; color: var(--muted); }
+
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: .8rem;
+    margin-top: .75rem;
+  }
+  .stats-table th {
+    background: var(--surface);
+    padding: .5rem .75rem;
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-size: .7rem;
+  }
+  .stats-table td {
+    padding: .45rem .75rem;
+    border-top: 1px solid var(--border);
+    color: var(--text);
+  }
+  .stats-table tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ─────────────────────────────────────────────
+     AI RECORD SECTION
+  ───────────────────────────────────────────── */
+  #ai-record {
+    margin-top: 3rem;
+    background: linear-gradient(135deg, rgba(79,142,247,.06) 0%, rgba(167,139,250,.06) 100%);
+    border: 1px solid rgba(79,142,247,.25);
+    border-radius: var(--radius);
+    padding: 2rem;
+  }
+  #ai-record h2 {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: .4rem;
+  }
+  #ai-record p { color: var(--muted); font-size: .88rem; margin-bottom: 1.25rem; }
+  #ai-record ul { list-style: none; display: flex; flex-direction: column; gap: .55rem; }
+  #ai-record li {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-family: var(--mono);
+    font-size: .83rem;
+  }
+  #ai-record li::before {
+    content: '→';
+    color: var(--accent);
+    font-weight: 700;
+  }
+  #ai-record a {
+    color: var(--accent2);
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(167,139,250,.4);
+    transition: color .15s;
+  }
+  #ai-record a:hover { color: #fff; border-bottom-color: #fff; }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: .78rem;
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+  }
+
+  /* ─────────────────────────────────────────────
+     BUTTON
+  ───────────────────────────────────────────── */
+  .btn {
+    font-family: var(--display);
+    font-size: .88rem;
+    font-weight: 600;
+    padding: .65rem 1.5rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(79,142,247,.3);
+  }
+  .btn-primary:hover { background: #6fa1ff; transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .sep { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+  /* errors */
+  .error-types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+    margin-top: .75rem;
+  }
+  .error-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .65rem .75rem;
+    font-size: .78rem;
+    line-height: 1.5;
+  }
+  .error-chip .etype {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: .25rem;
+  }
+  .t1 .etype { color: var(--red); }
+  .t2 .etype { color: var(--yellow); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* animate in */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .panel.active { animation: fadeUp .35s ease forwards; }
+
+  /* info pill */
+  .info-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: .2rem .65rem;
+    margin-bottom: .5rem;
+  }
+  .section-label {
+    font-family: var(--display);
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--muted);
+    margin-bottom: .75rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Global Economics · Grade 11 · Term 3 · C8–C10</div>
+  <h1>HypothesisLab</h1>
+  <p>Interactive statistical hypothesis testing · Manual mode &amp; CSV analysis</p>
+</header>
+
+<div class="container">
+
+  <!-- MODE SWITCHER -->
+  <div class="mode-tabs">
+    <button class="active" id="tab-c8" onclick="switchMode('c8')">C8 — Manual Mode</button>
+    <button id="tab-c9" onclick="switchMode('c9')">C9 — CSV Mode</button>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANEL C8 — MANUAL MODE
+  ════════════════════════════════════════════ -->
+  <div class="panel active" id="panel-c8">
+    <div class="c8-grid">
+
+      <!-- LEFT CONTROLS -->
+      <div>
+        <div class="card" style="margin-bottom:1.2rem">
+          <div class="card-title"><span class="dot"></span>Test Setup</div>
+
+          <div class="field">
+            <label>Test Direction</label>
+            <select id="c8-tail">
+              <option value="two">Two-tailed (H₁: ≠)</option>
+              <option value="left">Left-tailed (H₁: &lt;)</option>
+              <option value="right">Right-tailed (H₁: &gt;)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Significance Level α</label>
+            <div class="dual-input">
+              <input type="range" id="c8-alpha-s" min="0.01" max="0.10" step="0.01" value="0.05" oninput="syncInputs('c8-alpha')"/>
+              <input type="number" id="c8-alpha-n" class="num-box" min="0.01" max="0.10" step="0.01" value="0.05" oninput="syncSliders('c8-alpha')"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Data Input</div>
+          <div class="sub-tabs">
+            <button class="active" id="stab-prop" onclick="switchSubMode('prop')">Proportions</button>
+            <button id="stab-mean" onclick="switchSubMode('mean')">Means</button>
+          </div>
+
+          <!-- PROPORTIONS MODE -->
+          <div id="sub-prop">
+            <div class="field">
+              <label>Benchmark Proportion p₀</label>
+              <div class="dual-input">
+                <input type="range" id="p0-s" min="0.01" max="0.99" step="0.01" value="0.50" oninput="syncInputs('p0');calcC8()"/>
+                <input type="number" id="p0-n" class="num-box" min="0.01" max="0.99" step="0.01" value="0.50" oninput="syncSliders('p0');calcC8()"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Sample Proportion p̂</label>
+              <div class="dual-input">
+                <input type="range" id="phat-s" min="0.01" max="0.99" step="0.01" value="0.60" oninput="syncInputs('phat');calcC8()"/>
+                <input type="number" id="phat-n" class="num-box" min="0.01" max="0.99" step="0.01" value="0.60" oninput="syncSliders('phat');calcC8()"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Sample Size n</label>
+              <div class="dual-input">
+                <input type="range" id="n-prop-s" min="10" max="2000" step="10" value="100" oninput="syncInputs('n-prop');calcC8()"/>
+                <input type="number" id="n-prop-n" class="num-box" min="10" max="2000" step="1" value="100" oninput="syncSliders('n-prop');calcC8()"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- MEANS MODE -->
+          <div id="sub-mean" style="display:none">
+            <div class="field">
+              <label>Benchmark Mean μ₀</label>
+              <div class="dual-input">
+                <input type="range" id="mu0-s" min="0" max="200" step="0.5" value="100" oninput="syncInputs('mu0');calcC8()"/>
+                <input type="number" id="mu0-n" class="num-box" min="-9999" max="9999" step="0.1" value="100" oninput="syncSliders('mu0');calcC8()"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Sample Mean x̄</label>
+              <div class="dual-input">
+                <input type="range" id="xbar-s" min="0" max="200" step="0.5" value="108" oninput="syncInputs('xbar');calcC8()"/>
+                <input type="number" id="xbar-n" class="num-box" min="-9999" max="9999" step="0.1" value="108" oninput="syncSliders('xbar');calcC8()"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Standard Deviation / SE σ</label>
+              <div class="dual-input">
+                <input type="range" id="sigma-s" min="1" max="100" step="0.5" value="20" oninput="syncInputs('sigma');calcC8()"/>
+                <input type="number" id="sigma-n" class="num-box" min="0.01" max="9999" step="0.01" value="20" oninput="syncSliders('sigma');calcC8()"/>
+              </div>
+            </div>
+            <div class="field">
+              <label>Sample Size n</label>
+              <div class="dual-input">
+                <input type="range" id="n-mean-s" min="2" max="2000" step="1" value="64" oninput="syncInputs('n-mean');calcC8()"/>
+                <input type="number" id="n-mean-n" class="num-box" min="2" max="9999" step="1" value="64" oninput="syncSliders('n-mean');calcC8()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT OUTPUT -->
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Normal Curve &amp; P-value</div>
+          <canvas id="normalCurve" height="260"></canvas>
+          <div class="result-grid" id="c8-results">
+            <div class="result-chip"><div class="label">Test Statistic Z</div><div class="value" id="r-z">—</div></div>
+            <div class="result-chip"><div class="label">P-value</div><div class="value" id="r-pval">—</div></div>
+            <div class="result-chip"><div class="label">Critical Value</div><div class="value" id="r-crit">—</div></div>
+            <div class="result-chip"><div class="label">α</div><div class="value" id="r-alpha">0.05</div></div>
+          </div>
+          <div id="c8-decision" class="decision-box fail" style="margin-top:1rem">
+            <div class="decision-title">Awaiting input…</div>
+          </div>
+          <div class="sep"></div>
+          <div class="section-label">Type I &amp; Type II Errors</div>
+          <div class="error-types">
+            <div class="error-chip t1">
+              <div class="etype">Type I Error (α)</div>
+              Rejecting H₀ when it is actually true. Probability = α (the significance level you set).
+            </div>
+            <div class="error-chip t2">
+              <div class="etype">Type II Error (β)</div>
+              Failing to reject H₀ when H₁ is actually true. Related to the power of the test (1 − β).
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end c8-grid -->
+  </div><!-- end panel-c8 -->
+
+
+  <!-- ════════════════════════════════════════════
+       PANEL C9 — CSV MODE
+  ════════════════════════════════════════════ -->
+  <div class="panel" id="panel-c9">
+    <div class="c9-grid">
+
+      <!-- LEFT CONTROLS -->
+      <div>
+        <div class="card" style="margin-bottom:1.2rem">
+          <div class="card-title"><span class="dot"></span>Upload CSV</div>
+          <div class="upload-zone" id="drop-zone">
+            <input type="file" id="csv-file" accept=".csv" onchange="handleCSV(event)"/>
+            <div class="icon">📂</div>
+            <div style="font-family:var(--display);font-weight:700;margin-bottom:.3rem">Drop CSV file here</div>
+            <div class="hint">or click to browse · Two-group data</div>
+          </div>
+          <div id="csv-status" style="font-family:var(--mono);font-size:.78rem;color:var(--muted)">No file loaded</div>
+        </div>
+
+        <div class="card" id="c9-controls" style="display:none">
+          <div class="card-title"><span class="dot"></span>Column Setup</div>
+
+          <div class="field">
+            <label>Group Column</label>
+            <select id="col-group" onchange="refreshGroups()"></select>
+          </div>
+          <div class="field">
+            <label>Value / Binary Column</label>
+            <select id="col-value" onchange="refreshGroups()"></select>
+          </div>
+          <div id="group-pickers" style="display:none">
+            <div class="field">
+              <label>Benchmark Group</label>
+              <select id="grp-base"></select>
+            </div>
+            <div class="field">
+              <label>Test Group</label>
+              <select id="grp-test"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Test Direction</label>
+            <select id="c9-tail">
+              <option value="two">Two-tailed</option>
+              <option value="left">Left-tailed</option>
+              <option value="right">Right-tailed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Significance Level α</label>
+            <select id="c9-alpha">
+              <option value="0.01">0.01</option>
+              <option value="0.05" selected>0.05</option>
+              <option value="0.10">0.10</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:.5rem" onclick="runC9()">▶ Run Hypothesis Test</button>
+        </div>
+      </div>
+
+      <!-- RIGHT OUTPUT -->
+      <div>
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>Summary Statistics</div>
+          <div id="c9-stats-placeholder" style="color:var(--muted);font-size:.85rem">Upload and configure a CSV file to see results.</div>
+          <div id="c9-stats-area" style="display:none">
+            <table class="stats-table" id="stats-tbl"></table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:1.25rem;display:none" id="c9-output-card">
+          <div class="card-title"><span class="dot"></span>Test Results</div>
+          <canvas id="normalCurve2" height="240"></canvas>
+          <div class="result-grid" style="margin-top:1rem">
+            <div class="result-chip"><div class="label">Z Statistic</div><div class="value" id="c9-z">—</div></div>
+            <div class="result-chip"><div class="label">P-value</div><div class="value" id="c9-pval">—</div></div>
+            <div class="result-chip"><div class="label">Critical Value</div><div class="value" id="c9-crit">—</div></div>
+            <div class="result-chip"><div class="label">α</div><div class="value" id="c9-alpha-disp">—</div></div>
+          </div>
+          <div id="c9-decision" class="decision-box fail" style="margin-top:1rem">
+            <div class="decision-title">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end c9-grid -->
+  </div><!-- end panel-c9 -->
+
+
+  <!-- ════════════════════════════════════════════
+       AI DEVELOPMENT RECORD (REQUIRED)
+  ════════════════════════════════════════════ -->
+  <section id="ai-record">
+    <h2>AI Development Record</h2>
+    <p>As required by the assignment, the following AI conversations were used to help design, build, and debug this webpage. Replace the placeholder links below with the actual conversation URLs.</p>
+    <ul>
+      <li>
+        <a href="PASTE_CONVERSATION_LINK_1_HERE" target="_blank" id="ai-link-1">
+          AI Conversation 1 — Initial structure and C8 manual mode implementation
+        </a>
+      </li>
+      <li>
+        <a href="PASTE_CONVERSATION_LINK_2_HERE" target="_blank" id="ai-link-2">
+          AI Conversation 2 — C9 CSV parsing, statistics, and hypothesis test logic
+        </a>
+      </li>
+      <li>
+        <a href="PASTE_CONVERSATION_LINK_3_HERE" target="_blank" id="ai-link-3">
+          AI Conversation 3 — Normal curve canvas rendering and UI polish
+        </a>
+      </li>
+    </ul>
+    <p style="margin-top:1rem;font-size:.78rem">
+      ⚠ <strong>Instruction for student:</strong> Replace each <code>PASTE_CONVERSATION_LINK_HERE</code> href with the real URL from your Claude / ChatGPT / other AI session before deploying.
+    </p>
+  </section>
+
+</div><!-- end container -->
+
+<footer>
+  HypothesisLab · Global Economics Grade 11 · Term 3 2025–2026 · Teacher: Nicolás López Cuéllar
+</footer>
+
+
+<script>
+/* ═══════════════════════════════════════════════════
+   UTILITY: Normal distribution functions
+═══════════════════════════════════════════════════ */
+function erf(x) {
+  const t = 1/(1 + 0.3275911*Math.abs(x));
+  const poly = t*(0.254829592 + t*(-0.284496736 + t*(1.421413741 + t*(-1.453152027 + t*1.061405429))));
+  const val = 1 - poly*Math.exp(-x*x);
+  return x >= 0 ? val : -val;
+}
+function normalCDF(z) { return 0.5*(1 + erf(z/Math.SQRT2)); }
+function normalPDF(z) { return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI); }
+
+function pvalue(z, tail) {
+  if (tail === 'two')   return 2*(1 - normalCDF(Math.abs(z)));
+  if (tail === 'right') return 1 - normalCDF(z);
+  return normalCDF(z);
+}
+
+function criticalValue(alpha, tail) {
+  if (tail === 'two')   return zFromCDF(1 - alpha/2);
+  if (tail === 'right') return zFromCDF(1 - alpha);
+  return zFromCDF(alpha);
+}
+
+// Approximation of inverse normal CDF
+function zFromCDF(p) {
+  // Rational approximation (Beasley–Springer–Moro)
+  const a = [0,-3.969683028665376e1,2.209460984245205e2,-2.759285104469687e2,1.383577518672690e2,-3.066479806614716e1,2.506628277459239];
+  const b = [0,-5.447609879822406e1,1.615858368580409e2,-1.556989798598866e2,6.680131188771972e1,-1.328068155288572e1];
+  const c = [0,-7.784894002430293e-3,-3.223964580411365e-1,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783];
+  const d = [0,7.784695709041462e-3,3.224671290700398e-1,2.445134137142996,3.754408661907416];
+  const plow = 0.02425, phigh = 1 - plow;
+  let q, r;
+  if (p < plow) {
+    q = Math.sqrt(-2*Math.log(p));
+    return (((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6])/(((d[1]*q+d[2])*q+d[3])*q+d[4]);
+  } else if (p <= phigh) {
+    q = p - 0.5; r = q*q;
+    return (((((a[1]*r+a[2])*r+a[3])*r+a[4])*r+a[5])*r+a[6])*q/(((((b[1]*r+b[2])*r+b[3])*r+b[4])*r+b[5])*r+1);
+  } else {
+    q = Math.sqrt(-2*Math.log(1-p));
+    return -(((((c[1]*q+c[2])*q+c[3])*q+c[4])*q+c[5])*q+c[6])/(((d[1]*q+d[2])*q+d[3])*q+d[4]);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   SYNC: slider ↔ number box
+═══════════════════════════════════════════════════ */
+function syncInputs(id) {
+  const s = document.getElementById(id+'-s');
+  const n = document.getElementById(id+'-n');
+  if (s && n) n.value = s.value;
+}
+function syncSliders(id) {
+  const s = document.getElementById(id+'-s');
+  const n = document.getElementById(id+'-n');
+  if (s && n) s.value = n.value;
+}
+
+/* ═══════════════════════════════════════════════════
+   MODE SWITCHER
+═══════════════════════════════════════════════════ */
+function switchMode(mode) {
+  ['c8','c9'].forEach(m => {
+    document.getElementById('panel-'+m).classList.toggle('active', m===mode);
+    document.getElementById('tab-'+m).classList.toggle('active', m===mode);
+  });
+}
+
+let currentSubMode = 'prop';
+function switchSubMode(mode) {
+  currentSubMode = mode;
+  document.getElementById('sub-prop').style.display = mode==='prop' ? '' : 'none';
+  document.getElementById('sub-mean').style.display = mode==='mean' ? '' : 'none';
+  document.getElementById('stab-prop').classList.toggle('active', mode==='prop');
+  document.getElementById('stab-mean').classList.toggle('active', mode==='mean');
+  calcC8();
+}
+
+/* ═══════════════════════════════════════════════════
+   C8: CALCULATE
+═══════════════════════════════════════════════════ */
+function getVal(id) { return parseFloat(document.getElementById(id).value); }
+
+function calcC8() {
+  const alpha = getVal('c8-alpha-n');
+  const tail  = document.getElementById('c8-tail').value;
+  let z, valid = true, label = '';
+
+  if (currentSubMode === 'prop') {
+    const p0   = getVal('p0-n');
+    const phat = getVal('phat-n');
+    const n    = getVal('n-prop-n');
+    if (!p0||!phat||!n||p0<=0||p0>=1||phat<=0||phat>=1||n<1) { valid=false; }
+    else {
+      const se = Math.sqrt(p0*(1-p0)/n);
+      z = (phat - p0)/se;
+      label = `z = (p̂ − p₀) / √(p₀(1−p₀)/n)`;
+    }
+  } else {
+    const mu0   = getVal('mu0-n');
+    const xbar  = getVal('xbar-n');
+    const sigma = getVal('sigma-n');
+    const n     = getVal('n-mean-n');
+    if (isNaN(mu0)||isNaN(xbar)||!sigma||!n||sigma<=0||n<1) { valid=false; }
+    else {
+      const se = sigma/Math.sqrt(n);
+      z = (xbar - mu0)/se;
+      label = `z = (x̄ − μ₀) / (σ/√n)`;
+    }
+  }
+
+  if (!valid) {
+    document.getElementById('r-z').textContent = '—';
+    document.getElementById('r-pval').textContent = '—';
+    document.getElementById('r-crit').textContent = '—';
+    document.getElementById('c8-decision').innerHTML = '<div class="decision-title">Invalid parameters</div>';
+    drawCurve('normalCurve', null, null, null, 'two');
+    return;
+  }
+
+  const pval = pvalue(z, tail);
+  const cv   = criticalValue(alpha, tail);
+
+  document.getElementById('r-z').textContent     = z.toFixed(4);
+  document.getElementById('r-pval').textContent  = pval.toFixed(4);
+  document.getElementById('r-alpha').textContent = alpha.toFixed(2);
+  if (tail === 'two')
+    document.getElementById('r-crit').textContent = `±${Math.abs(cv).toFixed(4)}`;
+  else if (tail === 'left')
+    document.getElementById('r-crit').textContent = cv.toFixed(4);
+  else
+    document.getElementById('r-crit').textContent = `+${cv.toFixed(4)}`;
+
+  const reject = pval < alpha;
+  const decBox = document.getElementById('c8-decision');
+  if (reject) {
+    decBox.className = 'decision-box reject';
+    decBox.innerHTML = `
+      <div class="decision-title">❌ Reject H₀</div>
+      <div>p-value = ${pval.toFixed(4)} &lt; α = ${alpha} · The test statistic falls in the critical region.</div>
+      <div class="conclusion">There is sufficient statistical evidence at the ${(alpha*100).toFixed(0)}% significance level to reject the null hypothesis. The observed result is unlikely to have occurred by chance alone.</div>`;
+  } else {
+    decBox.className = 'decision-box fail';
+    decBox.innerHTML = `
+      <div class="decision-title">✅ Fail to Reject H₀</div>
+      <div>p-value = ${pval.toFixed(4)} ≥ α = ${alpha} · The test statistic does not fall in the critical region.</div>
+      <div class="conclusion">There is insufficient statistical evidence at the ${(alpha*100).toFixed(0)}% significance level to reject the null hypothesis. The data are consistent with H₀.</div>`;
+  }
+
+  drawCurve('normalCurve', z, pval, alpha, tail);
+}
+
+/* ═══════════════════════════════════════════════════
+   DRAW NORMAL CURVE (shared by C8 and C9)
+═══════════════════════════════════════════════════ */
+function drawCurve(canvasId, zObs, pval, alpha, tail) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth - 48;
+  const H = 240;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const pad = { l: 40, r: 40, t: 20, b: 40 };
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+
+  const zMin = -4, zMax = 4;
+  const steps = 400;
+  const zRange = zMax - zMin;
+
+  function xPos(z) { return pad.l + ((z - zMin)/zRange)*cW; }
+  function yPos(pdf) { return pad.t + cH - (pdf/0.42)*cH*0.85; }
+
+  // Background
+  ctx.fillStyle = '#111520';
+  ctx.fillRect(0, 0, W, H);
+
+  // Shade p-value region
+  if (zObs !== null && alpha !== null) {
+    ctx.fillStyle = 'rgba(248,113,113,0.22)';
+    ctx.beginPath();
+    const shade = (from, to) => {
+      ctx.moveTo(xPos(from), yPos(0));
+      for (let i=0; i<=200; i++) {
+        const z = from + (to-from)*(i/200);
+        ctx.lineTo(xPos(z), yPos(normalPDF(z)));
+      }
+      ctx.lineTo(xPos(to), yPos(0));
+      ctx.closePath();
+      ctx.fill();
+    };
+    if (tail === 'two') {
+      shade(zMin, -Math.abs(zObs));
+      shade(Math.abs(zObs), zMax);
+    } else if (tail === 'left') {
+      shade(zMin, zObs);
+    } else {
+      shade(zObs, zMax);
+    }
+
+    // Critical region (lighter)
+    const cv = criticalValue(alpha, tail);
+    ctx.fillStyle = 'rgba(79,142,247,0.12)';
+    ctx.beginPath();
+    if (tail === 'two') {
+      shade(zMin, -Math.abs(cv));
+      shade(Math.abs(cv), zMax);
+    } else if (tail === 'left') {
+      shade(zMin, cv);
+    } else {
+      shade(cv, zMax);
+    }
+  }
+
+  // Normal curve
+  ctx.beginPath();
+  ctx.strokeStyle = '#4f8ef7';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = 'rgba(79,142,247,0.5)';
+  ctx.shadowBlur = 8;
+  for (let i=0; i<=steps; i++) {
+    const z = zMin + zRange*(i/steps);
+    const x = xPos(z);
+    const y = yPos(normalPDF(z));
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Baseline
+  ctx.beginPath();
+  ctx.strokeStyle = '#232b42';
+  ctx.lineWidth = 1;
+  ctx.moveTo(pad.l, yPos(0)); ctx.lineTo(pad.l+cW, yPos(0));
+  ctx.stroke();
+
+  // Critical value lines
+  if (alpha !== null) {
+    const cv = criticalValue(alpha, tail);
+    ctx.setLineDash([5,4]);
+    ctx.strokeStyle = 'rgba(79,142,247,0.6)';
+    ctx.lineWidth = 1.5;
+    const drawVLine = (z, clr) => {
+      ctx.strokeStyle = clr;
+      ctx.beginPath();
+      ctx.moveTo(xPos(z), pad.t);
+      ctx.lineTo(xPos(z), yPos(0));
+      ctx.stroke();
+    };
+    if (tail === 'two') {
+      drawVLine(-Math.abs(cv), 'rgba(79,142,247,0.7)');
+      drawVLine( Math.abs(cv), 'rgba(79,142,247,0.7)');
+    } else {
+      drawVLine(cv, 'rgba(79,142,247,0.7)');
+    }
+    ctx.setLineDash([]);
+  }
+
+  // Z observed line
+  if (zObs !== null) {
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = 'rgba(248,113,113,0.7)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(xPos(zObs), pad.t);
+    ctx.lineTo(xPos(zObs), yPos(0));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Label
+    ctx.fillStyle = '#f87171';
+    ctx.font = 'bold 11px DM Mono, monospace';
+    ctx.textAlign = zObs > 0 ? 'right' : 'left';
+    ctx.fillText(`z = ${zObs.toFixed(3)}`, xPos(zObs) + (zObs>0?-5:5), pad.t + 14);
+  }
+
+  // Axis labels
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px DM Mono, monospace';
+  ctx.textAlign = 'center';
+  [-3,-2,-1,0,1,2,3].forEach(v => {
+    ctx.fillText(v, xPos(v), H - 8);
+  });
+
+  // P-value annotation
+  if (pval !== null) {
+    ctx.fillStyle = 'rgba(248,113,113,0.9)';
+    ctx.font = 'bold 12px DM Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`p = ${pval.toFixed(4)}`, W - pad.r - 4, pad.t + 16);
+  }
+}
+
+// Init C8 on load
+window.addEventListener('load', () => {
+  calcC8();
+});
+window.addEventListener('resize', () => {
+  calcC8();
+  if (c9LastResult) drawCurve('normalCurve2', c9LastResult.z, c9LastResult.pval, c9LastResult.alpha, c9LastResult.tail);
+});
+
+// Also wire up tail + alpha change for C8
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('c8-tail').addEventListener('change', calcC8);
+  document.getElementById('c8-alpha-s').addEventListener('input', () => { syncInputs('c8-alpha'); calcC8(); });
+  document.getElementById('c8-alpha-n').addEventListener('input', () => { syncSliders('c8-alpha'); calcC8(); });
+});
+
+/* ═══════════════════════════════════════════════════
+   C9: CSV HANDLING
+═══════════════════════════════════════════════════ */
+let csvData = [];
+let csvHeaders = [];
+let c9LastResult = null;
+
+function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('csv-status').textContent = `Loading: ${file.name}…`;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const text = e.target.result;
+    parseCSV(text, file.name);
+  };
+  reader.readAsText(file);
+}
+
+function parseCSV(text, filename) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) {
+    document.getElementById('csv-status').textContent = '⚠ File appears empty.';
+    return;
+  }
+  // Detect delimiter
+  const delim = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  csvHeaders = lines[0].split(delim).map(h => h.trim().replace(/["']/g,''));
+  csvData = [];
+  for (let i=1; i<lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const vals = lines[i].split(delim).map(v => v.trim().replace(/["']/g,''));
+    const row = {};
+    csvHeaders.forEach((h,j) => row[h] = vals[j]||'');
+    csvData.push(row);
+  }
+
+  document.getElementById('csv-status').textContent = `✓ ${filename} — ${csvData.length} rows, ${csvHeaders.length} columns`;
+  document.getElementById('c9-controls').style.display = '';
+
+  // Populate column selectors
+  const colGroup = document.getElementById('col-group');
+  const colValue = document.getElementById('col-value');
+  colGroup.innerHTML = '';
+  colValue.innerHTML = '';
+  csvHeaders.forEach(h => {
+    colGroup.innerHTML += `<option value="${h}">${h}</option>`;
+    colValue.innerHTML += `<option value="${h}">${h}</option>`;
+  });
+  // Heuristic: pick last column as value
+  if (csvHeaders.length >= 2) {
+    colGroup.value = csvHeaders[0];
+    colValue.value = csvHeaders[csvHeaders.length-1];
+  }
+  refreshGroups();
+}
+
+function refreshGroups() {
+  const gc = document.getElementById('col-group').value;
+  const vc = document.getElementById('col-value').value;
+  if (!gc || !vc || gc===vc) {
+    document.getElementById('group-pickers').style.display='none'; return;
+  }
+  // Get unique groups
+  const groups = [...new Set(csvData.map(r=>r[gc]).filter(Boolean))];
+  const gb = document.getElementById('grp-base');
+  const gt = document.getElementById('grp-test');
+  gb.innerHTML = gt.innerHTML = '';
+  groups.forEach(g => {
+    gb.innerHTML += `<option value="${g}">${g}</option>`;
+    gt.innerHTML += `<option value="${g}">${g}</option>`;
+  });
+  if (groups.length >= 2) { gt.value = groups[1]; }
+  document.getElementById('group-pickers').style.display = '';
+
+  // Update stats preview
+  showSummaryStats(gc, vc, groups);
+}
+
+function showSummaryStats(gc, vc, groups) {
+  const tbl = document.getElementById('stats-tbl');
+  let html = '<tr><th>Group</th><th>n</th><th>Mean / Proportion</th><th>Std Dev</th><th>Min</th><th>Max</th></tr>';
+  groups.forEach(g => {
+    const vals = csvData.filter(r=>r[gc]===g).map(r=>parseFloat(r[vc])).filter(v=>!isNaN(v));
+    if (!vals.length) return;
+    const n = vals.length;
+    const mean = vals.reduce((a,b)=>a+b,0)/n;
+    const variance = vals.reduce((s,v)=>s+(v-mean)**2,0)/(n-1||1);
+    const sd = Math.sqrt(variance);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    html += `<tr><td>${g}</td><td>${n}</td><td>${mean.toFixed(4)}</td><td>${sd.toFixed(4)}</td><td>${min}</td><td>${max}</td></tr>`;
+  });
+  tbl.innerHTML = html;
+  document.getElementById('c9-stats-placeholder').style.display = 'none';
+  document.getElementById('c9-stats-area').style.display = '';
+}
+
+function runC9() {
+  const gc    = document.getElementById('col-group').value;
+  const vc    = document.getElementById('col-value').value;
+  const base  = document.getElementById('grp-base').value;
+  const test  = document.getElementById('grp-test').value;
+  const tail  = document.getElementById('c9-tail').value;
+  const alpha = parseFloat(document.getElementById('c9-alpha').value);
+
+  if (!gc || !vc || !base || !test || base===test) {
+    alert('Please select two different groups.'); return;
+  }
+
+  const baseVals = csvData.filter(r=>r[gc]===base).map(r=>parseFloat(r[vc])).filter(v=>!isNaN(v));
+  const testVals = csvData.filter(r=>r[gc]===test).map(r=>parseFloat(r[vc])).filter(v=>!isNaN(v));
+
+  if (baseVals.length < 2 || testVals.length < 2) {
+    alert('Each group needs at least 2 numeric values.'); return;
+  }
+
+  const mean1 = baseVals.reduce((a,b)=>a+b,0)/baseVals.length;
+  const mean2 = testVals.reduce((a,b)=>a+b,0)/testVals.length;
+  const var1  = baseVals.reduce((s,v)=>s+(v-mean1)**2,0)/(baseVals.length-1);
+  const var2  = testVals.reduce((s,v)=>s+(v-mean2)**2,0)/(testVals.length-1);
+  const se    = Math.sqrt(var1/baseVals.length + var2/testVals.length);
+  const z     = se > 0 ? (mean2 - mean1)/se : 0;
+  const pval  = pvalue(z, tail);
+  const cv    = criticalValue(alpha, tail);
+  const reject = pval < alpha;
+
+  c9LastResult = { z, pval, alpha, tail };
+
+  document.getElementById('c9-z').textContent    = z.toFixed(4);
+  document.getElementById('c9-pval').textContent = pval.toFixed(4);
+  document.getElementById('c9-alpha-disp').textContent = alpha.toFixed(2);
+  if (tail==='two')        document.getElementById('c9-crit').textContent = `±${Math.abs(cv).toFixed(4)}`;
+  else if (tail==='left')  document.getElementById('c9-crit').textContent = cv.toFixed(4);
+  else                     document.getElementById('c9-crit').textContent = `+${cv.toFixed(4)}`;
+
+  const decBox = document.getElementById('c9-decision');
+  if (reject) {
+    decBox.className = 'decision-box reject';
+    decBox.innerHTML = `
+      <div class="decision-title">❌ Reject H₀</div>
+      <div>p-value = ${pval.toFixed(4)} &lt; α = ${alpha}</div>
+      <div class="conclusion">There is sufficient evidence to conclude a statistically significant difference between group "${base}" (mean = ${mean1.toFixed(3)}) and group "${test}" (mean = ${mean2.toFixed(3)}) at the ${(alpha*100).toFixed(0)}% significance level.</div>`;
+  } else {
+    decBox.className = 'decision-box fail';
+    decBox.innerHTML = `
+      <div class="decision-title">✅ Fail to Reject H₀</div>
+      <div>p-value = ${pval.toFixed(4)} ≥ α = ${alpha}</div>
+      <div class="conclusion">There is insufficient evidence to conclude a statistically significant difference between group "${base}" (mean = ${mean1.toFixed(3)}) and group "${test}" (mean = ${mean2.toFixed(3)}) at the ${(alpha*100).toFixed(0)}% significance level.</div>`;
+  }
+
+  document.getElementById('c9-output-card').style.display = '';
+  // Small delay to let canvas render after display:block
+  setTimeout(() => drawCurve('normalCurve2', z, pval, alpha, tail), 50);
+}
+</script>
+</body>
+</html>
